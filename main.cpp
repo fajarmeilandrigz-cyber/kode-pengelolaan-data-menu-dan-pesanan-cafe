@@ -1,22 +1,102 @@
 #include "mll.h"
+#include <limits>
 
-// Membaca angka. Kalau yang diketik bukan angka, minta ulang.
-int bacaAngka() {
+string bacaString(string label) {
+    string s;
+    cout << label;
+    getline(cin, s);
+    return s;
+}
+
+int bacaInt(string label) {
     int x;
+    cout << label;
     while (!(cin >> x)) {
         cin.clear();
-        cin.ignore(1000, '\n');
-        cout << "Harus angka, coba lagi : ";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Harus angka. " << label;
     }
-    cin.ignore(1000, '\n');
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
     return x;
 }
 
+void hasil(bool ok) {
+    if (ok) cout << "[OK] Berhasil.\n";
+    else    cout << "[GAGAL] Data tidak valid / nama sudah ada / data tidak ditemukan.\n";
+}
+
+void menuInsertParent(ListParent &LP) {
+    string nama = bacaString("Nama pelanggan : ");
+    int meja    = bacaInt("Nomor meja     : ");
+    hasil(insertLastParent(LP, nama, meja));
+}
+
+void menuInsertChild(ListChild &LC) {
+    string nama = bacaString("Nama menu : ");
+    int k = bacaInt("Kategori (1=Makanan, 2=Minuman, 3=Dessert) : ");
+    string kategori = "";
+    if (k == 1) kategori = "Makanan";
+    else if (k == 2) kategori = "Minuman";
+    else if (k == 3) kategori = "Dessert";
+    int harga = bacaInt("Harga : ");
+    hasil(insertLastChild(LC, nama, kategori, harga));
+}
+
+void menuInsertRelation(ListParent &LP, ListChild &LC) {
+    string p = bacaString("Nama pelanggan : ");
+    string m = bacaString("Nama menu      : ");
+    int jml  = bacaInt("Jumlah         : ");
+    hasil(insertRelation(LP, LC, p, m, jml));
+}
+
+void menuFindParent(ListParent LP) {
+    adrParent P = findParent(LP, bacaString("Nama pelanggan dicari : "));
+    if (P == NULL) cout << "Pelanggan tidak ditemukan.\n";
+    else cout << "Ditemukan: " << P->info.namaPelanggan << " | Meja "
+              << P->info.nomorMeja << " | Total Rp" << P->info.totalBayar << "\n";
+}
+
+void menuFindChild(ListChild LC) {
+    adrChild C = findChild(LC, bacaString("Nama menu dicari : "));
+    if (C == NULL) cout << "Menu tidak ditemukan.\n";
+    else cout << "Ditemukan: " << C->info.namaMenu << " | "
+              << C->info.kategoriMenu << " | Rp" << C->info.harga << "\n";
+}
+
+void menuFindRelation(ListParent LP, ListChild LC) {
+    adrParent P = findParent(LP, bacaString("Nama pelanggan : "));
+    adrChild  C = findChild(LC, bacaString("Nama menu      : "));
+    if (P == NULL || C == NULL) { cout << "Pelanggan atau menu tidak ditemukan.\n"; return; }
+    adrRelasi R = findRelation(P, C);
+    if (R == NULL)
+        cout << P->info.namaPelanggan << " TIDAK memesan " << C->info.namaMenu << ".\n";
+    else
+        cout << P->info.namaPelanggan << " memesan " << C->info.namaMenu
+             << " x" << R->info.jumlah << " (Rp" << R->info.subtotal << ")\n";
+}
+
+void menuDeleteParent(ListParent &LP) {
+    hasil(deleteParent(LP, bacaString("Nama pelanggan yang dihapus : ")));
+}
+
+void menuDeleteChild(ListParent &LP, ListChild &LC) {
+    hasil(deleteChild(LP, LC, bacaString("Nama menu yang dihapus : ")));
+}
+
+void menuDeleteRelation(ListParent &LP, ListChild &LC) {
+    string p = bacaString("Nama pelanggan : ");
+    string m = bacaString("Nama menu yang dibatalkan : ");
+    hasil(deleteRelation(LP, LC, p, m));
+}
+
+void menuCountParentOfChild(ListParent LP, ListChild LC) {
+    string m = bacaString("Nama menu : ");
+    int n = countParentOfChild(LP, LC, m);
+    if (n < 0) cout << "Menu tidak ditemukan.\n";
+    else cout << m << " dipesan oleh " << n << " pelanggan.\n";
+}
+
 void isiDataContoh(ListParent &LP, ListChild &LC) {
-    if (LP.first != NULL || LC.first != NULL) {
-        cout << "Data contoh hanya bisa dimuat saat list kosong.\n";
-        return;
-    }
     // Data menu
     insertLastChild(LC, "Americano", "Minuman", 22000);
     insertLastChild(LC, "Teh Tarik", "Minuman", 18000);
@@ -27,11 +107,13 @@ void isiDataContoh(ListParent &LP, ListChild &LC) {
     insertLastChild(LC, "Es Krim", "Dessert", 15000);
     insertLastChild(LC, "Puding", "Dessert", 12000);
     insertLastChild(LC, "Brownies", "Dessert", 18000);
+
     // Data pelanggan
     insertLastParent(LP, "Rina", 3);
     insertLastParent(LP, "Budi", 5);
     insertLastParent(LP, "Sinta", 1);
     insertLastParent(LP, "Andi", 2);
+
     // Data relasi (pelanggan memesan menu)
     insertRelation(LP, LC, "Rina", "Nasi Goreng", 1);
     insertRelation(LP, LC, "Rina", "Americano", 2);
@@ -50,103 +132,50 @@ int main() {
     createListChild(LC);
 
     int pilihan;
-    string nama, namaMenu, kategori;
-    int meja, harga, jumlah;
-
     do {
-        cout << "\n===== PENGELOLAAN MENU & PESANAN CAFE =====\n";
-        cout << " 1. Insert Pelanggan (Parent)\n";
-        cout << " 2. Insert Menu (Child)\n";
-        cout << " 3. Insert Relasi (Pelanggan memesan Menu)\n";
-        cout << " 4. Find Pelanggan\n";
-        cout << " 5. Find Menu\n";
-        cout << " 6. Find Relasi\n";
-        cout << " 7. Show All Pelanggan\n";
-        cout << " 8. Show All Menu\n";
-        cout << " 9. Muat Data Contoh\n";
-        cout << " 0. Keluar\n";
-        cout << "Pilihan : ";
-        pilihan = bacaAngka();
-
-        if (pilihan == 1) {
-            cout << "Nama pelanggan : ";
-            getline(cin, nama);
-            cout << "Nomor meja : ";
-            meja = bacaAngka();
-            insertLastParent(LP, nama, meja);
-
-        } else if (pilihan == 2) {
-            cout << "Nama menu : ";
-            getline(cin, namaMenu);
-            cout << "Kategori (Makanan/Minuman/Dessert) : ";
-            getline(cin, kategori);
-            cout << "Harga : ";
-            harga = bacaAngka();
-            insertLastChild(LC, namaMenu, kategori, harga);
-
-        } else if (pilihan == 3) {
-            cout << "Nama pelanggan : ";
-            getline(cin, nama);
-            cout << "Nama menu : ";
-            getline(cin, namaMenu);
-            cout << "Jumlah : ";
-            jumlah = bacaAngka();
-            insertRelation(LP, LC, nama, namaMenu, jumlah);
-
-        } else if (pilihan == 4) {
-            cout << "Nama pelanggan dicari : ";
-            getline(cin, nama);
-            adrParent P = findParent(LP, nama);
-            if (P == NULL) {
-                cout << "Pelanggan tidak ditemukan.\n";
-            } else {
-                cout << "Ditemukan: " << P->info.namaPelanggan << " | Meja "
-                     << P->info.nomorMeja << " | Total Rp" << P->info.totalBayar << "\n";
-            }
-
-        } else if (pilihan == 5) {
-            cout << "Nama menu dicari : ";
-            getline(cin, namaMenu);
-            adrChild C = findChild(LC, namaMenu);
-            if (C == NULL) {
-                cout << "Menu tidak ditemukan.\n";
-            } else {
-                cout << "Ditemukan: " << C->info.namaMenu << " | "
-                     << C->info.kategoriMenu << " | Rp" << C->info.harga << "\n";
-            }
-
-        } else if (pilihan == 6) {
-            cout << "Nama pelanggan : ";
-            getline(cin, nama);
-            cout << "Nama menu : ";
-            getline(cin, namaMenu);
-            adrParent P = findParent(LP, nama);
-            adrChild C = findChild(LC, namaMenu);
-            if (P == NULL || C == NULL) {
-                cout << "Pelanggan atau menu tidak ditemukan.\n";
-            } else {
-                adrRelasi R = findRelation(P, C);
-                if (R == NULL) {
-                    cout << nama << " TIDAK memesan " << namaMenu << ".\n";
-                } else {
-                    cout << nama << " memesan " << namaMenu << " x" << R->info.jumlah
-                         << " (Rp" << R->info.subtotal << ")\n";
-                }
-            }
-
-        } else if (pilihan == 7) {
-            showAllParent(LP);
-        } else if (pilihan == 8) {
-            showAllChild(LC);
-        } else if (pilihan == 9) {
-            isiDataContoh(LP, LC);
-        } else if (pilihan == 0) {
-            cout << "Terima kasih.\n";
-        } else {
-            cout << "Pilihan tidak valid.\n";
+        cout << "\n===== PENGELOLAAN MENU & PESANAN CAFE =====\n"
+             << " 1. Insert Pelanggan (Parent)\n"
+             << " 2. Insert Menu (Child)\n"
+             << " 3. Insert Relasi (Pelanggan memesan Menu)\n"
+             << " 4. Find Pelanggan\n"
+             << " 5. Find Menu\n"
+             << " 6. Find Relasi\n"
+             << " 7. Show All Pelanggan\n"
+             << " 8. Show All Menu\n"
+             << " 9. Muat Data Contoh\n"
+             << "10. Delete Pelanggan\n"
+             << "11. Delete Menu\n"
+             << "12. Delete Relasi (batalkan pesanan menu)\n"
+             << "13. Show Menu yang dipesan 1 Pelanggan\n"
+             << "14. Show Semua Pelanggan beserta Menunya\n"
+             << "15. Show Pelanggan yang memesan 1 Menu\n"
+             << "16. Hitung jumlah menu tiap Pelanggan\n"
+             << "17. Hitung pelanggan pemesan 1 Menu\n"
+             << " 0. Keluar\n";
+        pilihan = bacaInt("Pilihan : ");
+        switch (pilihan) {
+            case 1: menuInsertParent(LP);       break;
+            case 2: menuInsertChild(LC);        break;
+            case 3: menuInsertRelation(LP, LC); break;
+            case 4: menuFindParent(LP);         break;
+            case 5: menuFindChild(LC);          break;
+            case 6: menuFindRelation(LP, LC);   break;
+            case 7: showAllParent(LP);          break;
+            case 8: showAllChild(LC);           break;
+            case 9: isiDataContoh(LP, LC);      break;
+            case 10: menuDeleteParent(LP);      break;
+            case 11: menuDeleteChild(LP, LC);   break;
+            case 12: menuDeleteRelation(LP, LC); break;
+            case 13: showChildOfParent(LP, bacaString("Nama pelanggan : ")); break;
+            case 14: showAllParentWithChild(LP); break;
+            case 15: showParentOfChild(LP, LC, bacaString("Nama menu : ")); break;
+            case 16: countRelasiPerParent(LP);  break;
+            case 17: menuCountParentOfChild(LP, LC); break;
+            case 0: cout << "Terima kasih.\n";  break;
+            default: cout << "Pilihan tidak valid.\n";
         }
-
     } while (pilihan != 0);
 
+    dealokasiSemua(LP, LC);
     return 0;
 }
