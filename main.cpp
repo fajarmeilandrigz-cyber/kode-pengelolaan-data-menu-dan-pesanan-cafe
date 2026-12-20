@@ -46,7 +46,8 @@ void menuInsertRelation(ListParent &LP, ListChild &LC) {
     string p = bacaString("Nama pelanggan : ");
     string m = bacaString("Nama menu      : ");
     int jml  = bacaInt("Jumlah         : ");
-    hasil(insertRelation(LP, LC, p, m, jml));
+    string catatan = bacaString("Catatan (boleh dikosongkan) : ");
+    hasil(insertRelation(LP, LC, p, m, jml, catatan));
 }
 
 void menuFindParent(ListParent LP) {
@@ -72,7 +73,8 @@ void menuFindRelation(ListParent LP, ListChild LC) {
         cout << P->info.namaPelanggan << " TIDAK memesan " << C->info.namaMenu << ".\n";
     else
         cout << P->info.namaPelanggan << " memesan " << C->info.namaMenu
-             << " x" << R->info.jumlah << " (Rp" << R->info.subtotal << ")\n";
+             << " x" << R->info.jumlah << " (Rp" << R->info.subtotal << ")"
+             << " | Catatan: " << (R->info.catatan.empty() ? "-" : R->info.catatan) << "\n";
 }
 
 void menuDeleteParent(ListParent &LP) {
@@ -96,8 +98,27 @@ void menuCountParentOfChild(ListParent LP, ListChild LC) {
     else cout << m << " dipesan oleh " << n << " pelanggan.\n";
 }
 
+void menuCountChildTanpaRelasi(ListParent LP, ListChild LC) {
+    cout << "Menu yang belum pernah dipesan:\n";
+    int n = countChildTanpaRelasi(LP, LC);
+    if (n == 0) cout << "   (semua menu sudah pernah dipesan)\n";
+    cout << "Jumlah: " << n << " menu\n";
+}
+
+void menuEditRelation(ListParent &LP, ListChild &LC) {
+    string p = bacaString("Nama pelanggan : ");
+    string lama = bacaString("Menu yang diganti : ");
+    string baru = bacaString("Diganti dengan   : ");
+    hasil(editRelation(LP, LC, p, lama, baru));
+}
+
 void isiDataContoh(ListParent &LP, ListChild &LC) {
-    // Data menu
+    if (LP.first != NULL || LC.first != NULL) {
+        cout << "Data contoh hanya dapat dimuat saat data masih kosong.\n";
+        return;
+    }
+
+    
     insertLastChild(LC, "Americano", "Minuman", 22000);
     insertLastChild(LC, "Teh Tarik", "Minuman", 18000);
     insertLastChild(LC, "Air Mineral", "Minuman", 8000);
@@ -108,13 +129,13 @@ void isiDataContoh(ListParent &LP, ListChild &LC) {
     insertLastChild(LC, "Puding", "Dessert", 12000);
     insertLastChild(LC, "Brownies", "Dessert", 18000);
 
-    // Data pelanggan
+    
     insertLastParent(LP, "Rina", 3);
     insertLastParent(LP, "Budi", 5);
     insertLastParent(LP, "Sinta", 1);
     insertLastParent(LP, "Andi", 2);
 
-    // Data relasi (pelanggan memesan menu)
+    
     insertRelation(LP, LC, "Rina", "Nasi Goreng", 1);
     insertRelation(LP, LC, "Rina", "Americano", 2);
     insertRelation(LP, LC, "Budi", "Ketoprak", 1);
@@ -151,6 +172,9 @@ int main() {
              << "15. Show Pelanggan yang memesan 1 Menu\n"
              << "16. Hitung jumlah menu tiap Pelanggan\n"
              << "17. Hitung pelanggan pemesan 1 Menu\n"
+             << "18. Show Semua Menu beserta Pelanggannya\n"
+             << "19. Hitung Menu yang belum pernah dipesan\n"
+             << "20. Edit Relasi (ganti menu pesanan pelanggan)\n"
              << " 0. Keluar\n";
         pilihan = bacaInt("Pilihan : ");
         switch (pilihan) {
@@ -171,6 +195,9 @@ int main() {
             case 15: showParentOfChild(LP, LC, bacaString("Nama menu : ")); break;
             case 16: countRelasiPerParent(LP);  break;
             case 17: menuCountParentOfChild(LP, LC); break;
+            case 18: showAllChildWithParent(LC, LP); break;
+            case 19: menuCountChildTanpaRelasi(LP, LC); break;
+            case 20: menuEditRelation(LP, LC);  break;
             case 0: cout << "Terima kasih.\n";  break;
             default: cout << "Pilihan tidak valid.\n";
         }
