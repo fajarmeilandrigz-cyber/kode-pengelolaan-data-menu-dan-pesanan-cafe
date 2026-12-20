@@ -3,7 +3,7 @@
 void createListParent(ListParent &LP) { LP.first = NULL; }
 void createListChild(ListChild &LC)   { LC.first = NULL; }
 
-/* ---------- (g) findParent ---------- */
+
 adrParent findParent(ListParent LP, string nama) {
     adrParent P = LP.first;
     while (P != NULL && P->info.namaPelanggan != nama) {
@@ -12,7 +12,7 @@ adrParent findParent(ListParent LP, string nama) {
     return P;
 }
 
-/* ---------- (h) findChild ---------- */
+
 adrChild findChild(ListChild LC, string nama) {
     adrChild C = LC.first;
     while (C != NULL && C->info.namaMenu != nama) {
@@ -21,7 +21,7 @@ adrChild findChild(ListChild LC, string nama) {
     return C;
 }
 
-/* ---------- (i) findRelation ---------- */
+
 adrRelasi findRelation(adrParent P, adrChild C) {
     if (P == NULL || C == NULL) return NULL;
     adrRelasi R = P->firstRelasi;
@@ -31,10 +31,10 @@ adrRelasi findRelation(adrParent P, adrChild C) {
     return R;
 }
 
-/* ---------- (a) insertLastParent ---------- */
+
 bool insertLastParent(ListParent &LP, string nama, int meja) {
     if (nama == "" || meja <= 0) return false;
-    if (findParent(LP, nama) != NULL) return false;   // nama harus unik
+    if (findParent(LP, nama) != NULL) return false;   
 
     adrParent P = new elmParent;
     P->info.namaPelanggan = nama;
@@ -53,12 +53,12 @@ bool insertLastParent(ListParent &LP, string nama, int meja) {
     return true;
 }
 
-/* ---------- (b) insertLastChild ---------- */
+
 bool insertLastChild(ListChild &LC, string nama, string kategori, int harga) {
     if (nama == "" || harga <= 0) return false;
     if (kategori != "Makanan" && kategori != "Minuman" && kategori != "Dessert")
         return false;
-    if (findChild(LC, nama) != NULL) return false;    // nama menu harus unik
+    if (findChild(LC, nama) != NULL) return false;    
 
     adrChild C = new elmChild;
     C->info.namaMenu = nama;
@@ -76,9 +76,9 @@ bool insertLastChild(ListChild &LC, string nama, string kategori, int harga) {
     return true;
 }
 
-/* ---------- (c) insertRelation ---------- */
+
 bool insertRelation(ListParent &LP, ListChild &LC, string namaPelanggan,
-                    string namaMenu, int jumlah) {
+                    string namaMenu, int jumlah, string catatan) {
     adrParent P = findParent(LP, namaPelanggan);
     adrChild  C = findChild(LC, namaMenu);
     if (P == NULL || C == NULL || jumlah <= 0) return false;
@@ -86,13 +86,18 @@ bool insertRelation(ListParent &LP, ListChild &LC, string namaPelanggan,
     int tambah = jumlah * C->info.harga;
     adrRelasi R = findRelation(P, C);
 
-    if (R != NULL) {                    // sudah pernah dipesan -> jumlah ditambah
+    if (R != NULL) {                    
         R->info.jumlah += jumlah;
         R->info.subtotal += tambah;
-    } else {                            // belum ada -> buat node relasi baru
+        if (!catatan.empty()) {
+            if (R->info.catatan.empty()) R->info.catatan = catatan;
+            else if (R->info.catatan != catatan) R->info.catatan += "; " + catatan;
+        }
+    } else {                            
         R = new elmRelasi;
         R->info.jumlah = jumlah;
         R->info.subtotal = tambah;
+        R->info.catatan = catatan;
         R->child = C;
         R->next = NULL;
         if (P->firstRelasi == NULL) {
@@ -103,11 +108,11 @@ bool insertRelation(ListParent &LP, ListChild &LC, string namaPelanggan,
             Q->next = R;
         }
     }
-    P->info.totalBayar += tambah;       // update total bayar pelanggan
+    P->info.totalBayar += tambah;       
     return true;
 }
 
-/* ---------- (j) showAllParent ---------- */
+
 void showAllParent(ListParent LP) {
     if (LP.first == NULL) {
         cout << "Data pelanggan masih kosong.\n";
@@ -123,7 +128,7 @@ void showAllParent(ListParent LP) {
     }
 }
 
-/* ---------- (k) showAllChild ---------- */
+
 void showAllChild(ListChild LC) {
     if (LC.first == NULL) {
         cout << "Data menu masih kosong.\n";
@@ -139,23 +144,23 @@ void showAllChild(ListChild LC) {
     }
 }
 
-/* ---------- pembantu: hapus satu relasi ---------- */
+
 bool hapusRelasi(adrParent P, adrChild C) {
     adrRelasi R = P->firstRelasi, prev = NULL;
     while (R != NULL && R->child != C) {
         prev = R;
         R = R->next;
     }
-    if (R == NULL) return false;                 // relasi tidak ada
+    if (R == NULL) return false;                 
 
-    P->info.totalBayar -= R->info.subtotal;      // total bayar dikurangi
-    if (prev == NULL) P->firstRelasi = R->next;  // yang dihapus node pertama
+    P->info.totalBayar -= R->info.subtotal;      
+    if (prev == NULL) P->firstRelasi = R->next;  
     else prev->next = R->next;
     delete R;
     return true;
 }
 
-/* ---------- (d) deleteParent ---------- */
+
 bool deleteParent(ListParent &LP, string nama) {
     adrParent P = LP.first, prev = NULL;
     while (P != NULL && P->info.namaPelanggan != nama) {
@@ -164,7 +169,7 @@ bool deleteParent(ListParent &LP, string nama) {
     }
     if (P == NULL) return false;
 
-    while (P->firstRelasi != NULL) {             // hapus semua relasi milik pelanggan
+    while (P->firstRelasi != NULL) {             
         adrRelasi R = P->firstRelasi;
         P->firstRelasi = R->next;
         delete R;
@@ -175,7 +180,7 @@ bool deleteParent(ListParent &LP, string nama) {
     return true;
 }
 
-/* ---------- (e) deleteChild ---------- */
+
 bool deleteChild(ListParent &LP, ListChild &LC, string namaMenu) {
     adrChild C = LC.first, prev = NULL;
     while (C != NULL && C->info.namaMenu != namaMenu) {
@@ -184,7 +189,7 @@ bool deleteChild(ListParent &LP, ListChild &LC, string namaMenu) {
     }
     if (C == NULL) return false;
 
-    // hapus dulu semua relasi yang menunjuk menu ini (supaya tidak dangling)
+    
     for (adrParent P = LP.first; P != NULL; P = P->next) {
         hapusRelasi(P, C);
     }
@@ -194,7 +199,7 @@ bool deleteChild(ListParent &LP, ListChild &LC, string namaMenu) {
     return true;
 }
 
-/* ---------- (f) deleteRelation ---------- */
+
 bool deleteRelation(ListParent &LP, ListChild &LC, string namaPelanggan, string namaMenu) {
     adrParent P = findParent(LP, namaPelanggan);
     adrChild  C = findChild(LC, namaMenu);
@@ -202,7 +207,7 @@ bool deleteRelation(ListParent &LP, ListChild &LC, string namaPelanggan, string 
     return hapusRelasi(P, C);
 }
 
-/* ---------- (l) showChildOfParent ---------- */
+
 void showChildOfParent(ListParent LP, string nama) {
     adrParent P = findParent(LP, nama);
     if (P == NULL) {
@@ -222,12 +227,13 @@ void showChildOfParent(ListParent LP, string nama) {
              << setw(10) << R->child->info.kategoriMenu
              << setw(10) << R->child->info.harga
              << setw(8) << R->info.jumlah
-             << "Rp" << R->info.subtotal << "\n";
+             << "Rp" << R->info.subtotal
+             << " | Catatan: " << (R->info.catatan.empty() ? "-" : R->info.catatan) << "\n";
     }
     cout << "Total bayar: Rp" << P->info.totalBayar << "\n";
 }
 
-/* ---------- (m) showAllParentWithChild ---------- */
+
 void showAllParentWithChild(ListParent LP) {
     if (LP.first == NULL) {
         cout << "Data pelanggan masih kosong.\n";
@@ -242,12 +248,13 @@ void showAllParentWithChild(ListParent LP) {
         for (adrRelasi R = P->firstRelasi; R != NULL; R = R->next) {
             cout << "   - " << R->child->info.namaMenu
                  << " (" << R->child->info.kategoriMenu << ") x" << R->info.jumlah
-                 << " = Rp" << R->info.subtotal << "\n";
+                 << " = Rp" << R->info.subtotal
+                 << " | Catatan: " << (R->info.catatan.empty() ? "-" : R->info.catatan) << "\n";
         }
     }
 }
 
-/* ---------- (o) showParentOfChild ---------- */
+
 void showParentOfChild(ListParent LP, ListChild LC, string namaMenu) {
     adrChild C = findChild(LC, namaMenu);
     if (C == NULL) {
@@ -267,7 +274,7 @@ void showParentOfChild(ListParent LP, ListChild LC, string namaMenu) {
     if (n == 0) cout << "   Belum ada yang memesan menu ini.\n";
 }
 
-/* ---------- (p) countRelasiPerParent ---------- */
+
 void countRelasiPerParent(ListParent LP) {
     if (LP.first == NULL) {
         cout << "Data pelanggan masih kosong.\n";
@@ -280,7 +287,7 @@ void countRelasiPerParent(ListParent LP) {
     }
 }
 
-/* ---------- (q) countParentOfChild ---------- */
+
 int countParentOfChild(ListParent LP, ListChild LC, string namaMenu) {
     adrChild C = findChild(LC, namaMenu);
     if (C == NULL) return -1;
@@ -291,7 +298,83 @@ int countParentOfChild(ListParent LP, ListChild LC, string namaMenu) {
     return n;
 }
 
-/* ---------- Dealokasi ---------- */
+
+void showAllChildWithParent(ListChild LC, ListParent LP) {
+    if (LC.first == NULL) {
+        cout << "Data menu masih kosong.\n";
+        return;
+    }
+    for (adrChild C = LC.first; C != NULL; C = C->next) {
+        cout << C->info.namaMenu << " (" << C->info.kategoriMenu
+             << ") | Rp" << C->info.harga << "\n";
+        int n = 0;
+        for (adrParent P = LP.first; P != NULL; P = P->next) {
+            adrRelasi R = findRelation(P, C);
+            if (R != NULL) {
+                cout << "   - " << P->info.namaPelanggan << " (meja " << P->info.nomorMeja
+                     << ") x" << R->info.jumlah << " = Rp" << R->info.subtotal
+                 << " | Catatan: " << (R->info.catatan.empty() ? "-" : R->info.catatan) << "\n";
+                n++;
+            }
+        }
+        if (n == 0) cout << "   (belum pernah dipesan)\n";
+    }
+}
+
+
+int countChildTanpaRelasi(ListParent LP, ListChild LC) {
+    int total = 0;
+    for (adrChild C = LC.first; C != NULL; C = C->next) {
+        bool dipesan = false;
+        for (adrParent P = LP.first; P != NULL && !dipesan; P = P->next) {
+            if (findRelation(P, C) != NULL) dipesan = true;
+        }
+        if (!dipesan) {
+            cout << "   - " << C->info.namaMenu << "\n";
+            total++;
+        }
+    }
+    return total;
+}
+
+
+bool editRelation(ListParent &LP, ListChild &LC, string namaPelanggan,
+                  string menuLama, string menuBaru) {
+    adrParent P = findParent(LP, namaPelanggan);
+    adrChild Clama = findChild(LC, menuLama);
+    adrChild Cbaru = findChild(LC, menuBaru);
+
+    if (P == NULL || Clama == NULL || Cbaru == NULL || Clama == Cbaru)
+        return false;
+
+    adrRelasi Rlama = findRelation(P, Clama);
+    if (Rlama == NULL) return false;
+
+    adrRelasi Rbaru = findRelation(P, Cbaru);
+    int jumlahLama = Rlama->info.jumlah;
+    int subtotalLama = Rlama->info.subtotal;
+    int subtotalBaru = jumlahLama * Cbaru->info.harga;
+    string catatanLama = Rlama->info.catatan;
+
+    if (Rbaru != NULL) {
+        Rbaru->info.jumlah += jumlahLama;
+        Rbaru->info.subtotal += subtotalBaru;
+        if (!catatanLama.empty()) {
+            if (Rbaru->info.catatan.empty()) Rbaru->info.catatan = catatanLama;
+            else if (Rbaru->info.catatan != catatanLama)
+                Rbaru->info.catatan += "; " + catatanLama;
+        }
+        hapusRelasi(P, Clama);
+        P->info.totalBayar += subtotalBaru;
+    } else {
+        Rlama->child = Cbaru;
+        Rlama->info.subtotal = subtotalBaru;
+        P->info.totalBayar = P->info.totalBayar - subtotalLama + subtotalBaru;
+    }
+    return true;
+}
+
+
 void dealokasiSemua(ListParent &LP, ListChild &LC) {
     while (LP.first != NULL) {
         adrParent P = LP.first;
